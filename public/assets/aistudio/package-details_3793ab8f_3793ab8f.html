@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Package Details – Wanderly Travel Co.</title>
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main id="package-details-main">
+      <!-- Blue Gradient Header (matching screenshot 161312) -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <a href="packages.html">Packages</a>
+            <span>/</span>
+            <span id="breadcrumb-title">Package Details</span>
+          </div>
+          <h1 class="page-title" id="pkg-header-title">Package Name</h1>
+          <p class="page-subtitle" id="pkg-header-desc">
+            Loading tour overview and details...
+          </p>
+        </div>
+      </section>
+
+      <!-- Main Content Grid -->
+      <section class="container" style="padding: 3.5rem 1.25rem 6rem;">
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 3rem; align-items: flex-start;">
+          
+          <!-- Left Column: Package Details & Gallery -->
+          <div>
+            <!-- Large Featured Image (rounded corners) -->
+            <div style="border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-md); margin-bottom: 1.5rem; height: 420px;">
+              <img id="pkg-main-img" src="" alt="Package Featured" style="width: 100%; height: 100%; object-fit: cover;" />
+            </div>
+
+            <!-- Badges Row -->
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+              <span class="badge badge-blue" id="badge-duration">5 Days / 4 Nights</span>
+              <span class="badge badge-blue" id="badge-category">Beach</span>
+              <span class="badge badge-blue" id="badge-destination">Destination</span>
+              <span class="badge badge-discount" id="badge-discount">20% OFF</span>
+            </div>
+
+            <!-- Pricing Banner -->
+            <div style="display: flex; align-items: baseline; gap: 0.85rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-light); padding-bottom: 1.5rem;">
+              <span style="font-size: 2.6rem; font-weight: 800; color: var(--royal-blue); line-height: 1;" id="pkg-price-current">৳0</span>
+              <span style="font-size: 1.2rem; color: var(--text-muted); text-decoration: line-through;" id="pkg-price-original">৳0</span>
+              <span style="font-size: 0.95rem; color: var(--text-muted); font-weight: 500;">per person (BDT)</span>
+            </div>
+
+            <!-- Inclusions Checklist (Matching screenshot checklist) -->
+            <div style="background: #FFFFFF; border-radius: 18px; padding: 2rem; border: 1px solid var(--border-color); margin-bottom: 2rem; box-shadow: var(--shadow-sm);">
+              <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--primary-navy); margin-bottom: 1.25rem;">Included Facilities</h3>
+              <ul id="pkg-inclusions-list" style="list-style: none;"></ul>
+            </div>
+
+            <!-- Detailed Description -->
+            <div style="background: #FFFFFF; border-radius: 18px; padding: 2rem; border: 1px solid var(--border-color); margin-bottom: 2rem; box-shadow: var(--shadow-sm);">
+              <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--primary-navy); margin-bottom: 1rem;">Package Overview</h3>
+              <p id="pkg-description" style="color: var(--text-dark); line-height: 1.8; font-size: 1.02rem;"></p>
+            </div>
+
+            <!-- Excluded Facilities -->
+            <div style="background: #FFFFFF; border-radius: 18px; padding: 1.75rem; border: 1px solid var(--border-color); margin-bottom: 2.5rem; box-shadow: var(--shadow-sm);">
+              <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-dark); margin-bottom: 1rem;">Not Included / Traveler Expenses</h4>
+              <ul id="pkg-exclusions-list" style="list-style: none;"></ul>
+            </div>
+
+            <!-- Direct Booking Action Button -->
+            <div style="background: var(--soft-blue-bg); border-radius: 20px; padding: 2rem; border: 1px solid rgba(41, 73, 216, 0.2); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
+              <div>
+                <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--primary-navy); margin-bottom: 0.25rem;">Ready to embark on this journey?</h4>
+                <p style="color: var(--text-muted); font-size: 0.92rem;">Reserve your seats now with flexible Bangladesh travel options.</p>
+              </div>
+              <a href="booking.html" id="direct-book-btn" class="btn btn-primary" style="padding: 0.85rem 2rem; font-size: 1.05rem;">
+                Book This Tour Now
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Column: Enquiry Form Card (matching screenshot 161312) -->
+          <div>
+            <div class="form-card" style="position: sticky; top: 100px;">
+              <div class="form-title-wrap">
+                <h2 class="form-title">Enquire about this trip</h2>
+                <div class="gold-accent-line"></div>
+              </div>
+
+              <form id="trip-enquiry-form">
+                <div class="form-group">
+                  <label class="form-label">Full name</label>
+                  <input type="text" id="enquiry-name" class="form-control" placeholder="Your name" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Phone</label>
+                  <input type="tel" id="enquiry-phone" class="form-control" placeholder="+880 1700 000000" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <input type="email" id="enquiry-email" class="form-control" placeholder="you@email.com" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Travelers</label>
+                  <input type="number" id="enquiry-travelers" class="form-control" value="2" min="1" max="50" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Preferred date</label>
+                  <input type="date" id="enquiry-date" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Note</label>
+                  <textarea id="enquiry-note" class="form-control" placeholder="Anything we should know?"></textarea>
+                </div>
+
+                <!-- Success Banner -->
+                <div id="enquiry-success-feedback" style="display: none; color: #10B981; font-weight: 700; font-size: 0.95rem; margin-bottom: 1.25rem;">
+                  Thanks! Our team will call you soon.
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">
+                  Send Enquiry
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initPackageDetailsPage } from '/assets/js/pages/package-details.js';
+      initPackageDetailsPage();
+    </script>
+  </body>
+</html>

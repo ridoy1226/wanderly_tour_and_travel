@@ -1,0 +1,479 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL CATCH-ALL DEFAULT DENY (Pillar 1)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PRIMITIVE HELPERS (Phase 3)
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'demotes89@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Startup connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // =========================================================================
+    // 1. ADMINS COLLECTION
+    // =========================================================================
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['adminId', 'email', 'role', 'isActive', 'createdAt']) &&
+             data.keys().hasOnly(['adminId', 'fullName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+             isValidId(data.adminId) &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+             data.role in ['superadmin', 'admin', 'editor'] &&
+             data.isActive is bool &&
+             (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100)) &&
+             data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming()) &&
+                    incoming().adminId == existing().adminId &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'role', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 2. USERS COLLECTION (PII Isolated to Owner or Admin)
+    // =========================================================================
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'email', 'role', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'fullName', 'email', 'phone', 'photoURL', 'city', 'address', 'role', 'createdAt', 'updatedAt']) &&
+             isValidId(data.userId) &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+             data.role == 'customer' &&
+             (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUser(incoming()) &&
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isValidUser(incoming()) &&
+                    incoming().userId == existing().userId &&
+                    incoming().email == existing().email &&
+                    incoming().role == existing().role &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time && (
+                      isAdmin() ||
+                      (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'photoURL', 'city', 'address', 'updatedAt']))
+                    );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 3. DESTINATIONS COLLECTION
+    // =========================================================================
+    function isValidDestination(data) {
+      return data.keys().hasAll(['name', 'slug', 'country', 'category', 'image', 'published', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'name', 'slug', 'country', 'category', 'tagline', 'description', 'image', 'featured', 'published', 'createdAt', 'updatedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+             data.slug is string && data.slug.size() > 0 && data.slug.size() <= 120 &&
+             data.country is string && data.country.size() > 0 && data.country.size() <= 80 &&
+             data.category in ['Bangladesh', 'Islands', 'Asia', 'Europe', 'Middle East'] &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 3000)) &&
+             data.image is string && data.image.size() > 0 && data.image.size() <= 1000 &&
+             (!('featured' in data) || data.featured is bool) &&
+             data.published is bool &&
+             data.createdAt is timestamp;
+    }
+
+    match /destinations/{destinationId} {
+      allow get: if isValidId(destinationId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(destinationId) && isAdmin() && isValidDestination(incoming()) &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(destinationId) && isAdmin() && isValidDestination(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['id', 'name', 'slug', 'country', 'category', 'tagline', 'description', 'image', 'featured', 'published', 'updatedAt']);
+      allow delete: if isValidId(destinationId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 4. PACKAGES COLLECTION
+    // =========================================================================
+    function isValidPackage(data) {
+      return data.keys().hasAll(['name', 'destinationId', 'category', 'durationDays', 'currentPrice', 'currency', 'mainImage', 'published', 'createdAt']) &&
+             data.keys().hasOnly([
+               'id', 'name', 'slug', 'destinationId', 'destinationName', 'category',
+               'description', 'durationDays', 'durationNights', 'currentPrice', 'originalPrice',
+               'discountPercentage', 'currency', 'mainImage', 'availableSeats', 'featured',
+               'published', 'inclusions', 'exclusions', 'transportOptions', 'createdAt', 'updatedAt'
+             ]) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             (!('slug' in data) || (data.slug is string && data.slug.size() <= 150)) &&
+             isValidId(data.destinationId) &&
+             (!('destinationName' in data) || (data.destinationName is string && data.destinationName.size() <= 120)) &&
+             data.category in ['Beach', 'Mountain', 'City', 'Adventure', 'Culture'] &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+             data.durationDays is number && data.durationDays >= 1 &&
+             (!('durationNights' in data) || (data.durationNights is number && data.durationNights >= 0)) &&
+             data.currentPrice is number && data.currentPrice >= 0 &&
+             (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice >= 0)) &&
+             (!('discountPercentage' in data) || (data.discountPercentage is number && data.discountPercentage >= 0 && data.discountPercentage <= 100)) &&
+             data.currency == 'BDT' &&
+             data.mainImage is string && data.mainImage.size() > 0 && data.mainImage.size() <= 1000 &&
+             (!('availableSeats' in data) || (data.availableSeats is number && data.availableSeats >= 0)) &&
+             (!('featured' in data) || data.featured is bool) &&
+             data.published is bool &&
+             (!('inclusions' in data) || (data.inclusions is list && data.inclusions.size() <= 30 && (data.inclusions.size() == 0 || data.inclusions[0] is string))) &&
+             (!('exclusions' in data) || (data.exclusions is list && data.exclusions.size() <= 30 && (data.exclusions.size() == 0 || data.exclusions[0] is string))) &&
+             (!('transportOptions' in data) || (data.transportOptions is list && data.transportOptions.size() <= 5 && (data.transportOptions.size() == 0 || data.transportOptions[0] is map))) &&
+             data.createdAt is timestamp;
+    }
+
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(packageId) && isAdmin() && isValidPackage(incoming()) &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(packageId) && isAdmin() && isValidPackage(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'id', 'name', 'slug', 'destinationId', 'destinationName', 'category',
+                      'description', 'durationDays', 'durationNights', 'currentPrice', 'originalPrice',
+                      'discountPercentage', 'currency', 'mainImage', 'availableSeats', 'featured',
+                      'published', 'inclusions', 'exclusions', 'transportOptions', 'updatedAt'
+                    ]);
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 5. BOOKINGS COLLECTION (Owner + Admin Isolation)
+    // =========================================================================
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+               'bookingReference', 'userId', 'customerName', 'customerEmail', 'customerPhone',
+               'packageId', 'travelDate', 'numberOfAdults', 'totalPrice', 'currency', 'status', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'bookingReference', 'userId', 'customerName', 'customerEmail', 'customerPhone',
+               'packageId', 'packageName', 'travelDate', 'transportMode', 'transportLabel', 'tourGuideName', 'hotelName',
+               'numberOfAdults', 'numberOfChildren', 'unitPrice', 'totalPrice', 'currency',
+               'specialRequests', 'adminNotes', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.bookingReference is string && data.bookingReference.size() > 0 && data.bookingReference.size() <= 32 &&
+             isValidId(data.userId) &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100 &&
+             data.customerEmail is string && data.customerEmail.size() > 0 && data.customerEmail.size() <= 150 &&
+             data.customerPhone is string && data.customerPhone.size() > 0 && data.customerPhone.size() <= 20 &&
+             isValidId(data.packageId) &&
+             (!('packageName' in data) || (data.packageName is string && data.packageName.size() <= 150)) &&
+             data.travelDate is string && data.travelDate.size() > 0 && data.travelDate.size() <= 20 &&
+             (!('transportMode' in data) || data.transportMode in ['bus', 'train', 'air']) &&
+             (!('transportLabel' in data) || (data.transportLabel is string && data.transportLabel.size() <= 40)) &&
+             (!('tourGuideName' in data) || (data.tourGuideName is string && data.tourGuideName.size() <= 100)) &&
+             (!('hotelName' in data) || (data.hotelName is string && data.hotelName.size() <= 120)) &&
+             data.numberOfAdults is number && data.numberOfAdults >= 1 && data.numberOfAdults <= 50 &&
+             (!('numberOfChildren' in data) || (data.numberOfChildren is number && data.numberOfChildren >= 0 && data.numberOfChildren <= 50)) &&
+             (!('unitPrice' in data) || (data.unitPrice is number && data.unitPrice >= 0)) &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.currency == 'BDT' &&
+             (!('specialRequests' in data) || (data.specialRequests is string && data.specialRequests.size() <= 1000)) &&
+             (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
+             data.status in ['pending', 'confirmed', 'cancelled', 'completed'] &&
+             data.createdAt is timestamp;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if (isVerifiedUser() && existing().userId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(bookingId) && isVerifiedUser() && isValidBooking(incoming()) &&
+                    incoming().userId == request.auth.uid &&
+                    incoming().status == 'pending' &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(bookingId) && isAdmin() && isValidBooking(incoming()) &&
+                    incoming().userId == existing().userId &&
+                    incoming().packageId == existing().packageId &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 6. ENQUIRIES COLLECTION
+    // =========================================================================
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['packageId', 'customerName', 'email', 'phone', 'numberOfTravelers', 'status', 'createdAt']) &&
+             data.keys().hasOnly([
+               'id', 'packageId', 'packageName', 'customerName', 'email', 'phone',
+               'numberOfTravelers', 'preferredDate', 'transportMode', 'estimatedUnitPrice',
+               'note', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.packageId is string && data.packageId.size() > 0 && data.packageId.size() <= 128 &&
+             (!('packageName' in data) || (data.packageName is string && data.packageName.size() <= 150)) &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() > 0 && data.phone.size() <= 20 &&
+             data.numberOfTravelers is number && data.numberOfTravelers >= 1 && data.numberOfTravelers <= 100 &&
+             (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 20)) &&
+             (!('transportMode' in data) || data.transportMode in ['bus', 'train', 'air']) &&
+             (!('estimatedUnitPrice' in data) || (data.estimatedUnitPrice is number && data.estimatedUnitPrice >= 0)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 2000)) &&
+             data.status in ['new', 'in-progress', 'confirmed', 'cancelled'] &&
+             data.createdAt is timestamp;
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+                    incoming().status == 'new' &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(enquiryId) && isAdmin() && isValidEnquiry(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 7. CONTACT MESSAGES COLLECTION
+    // =========================================================================
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['fullName', 'email', 'phone', 'subject', 'message', 'read', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'fullName', 'email', 'phone', 'subject', 'message', 'read', 'status', 'createdAt', 'updatedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.subject is string && data.subject.size() > 0 && data.subject.size() <= 150 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 3000 &&
+             data.read is bool &&
+             data.status in ['new', 'replied', 'archived'] &&
+             data.createdAt is timestamp;
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+                    incoming().read == false &&
+                    incoming().status == 'new' &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(messageId) && isAdmin() && isValidContactMessage(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['read', 'status', 'updatedAt']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 8. TESTIMONIALS COLLECTION
+    // =========================================================================
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['customerName', 'rating', 'reviewText', 'approved', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'userId', 'customerName', 'customerTitle', 'customerPhoto', 'rating', 'reviewText', 'approved', 'createdAt', 'updatedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             (!('userId' in data) || isValidId(data.userId)) &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100 &&
+             (!('customerTitle' in data) || (data.customerTitle is string && data.customerTitle.size() <= 120)) &&
+             (!('customerPhoto' in data) || (data.customerPhoto is string && data.customerPhoto.size() <= 1000)) &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             data.reviewText is string && data.reviewText.size() > 0 && data.reviewText.size() <= 1500 &&
+             data.approved is bool &&
+             data.createdAt is timestamp;
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().approved == true || isAdmin());
+      allow list: if existing().approved == true || isAdmin();
+      allow create: if isValidId(testimonialId) && isValidTestimonial(incoming()) &&
+                    incoming().createdAt == request.time && (
+                      isAdmin() ||
+                      (isVerifiedUser() && incoming().userId == request.auth.uid && incoming().approved == false)
+                    );
+      allow update: if isValidId(testimonialId) && isAdmin() && isValidTestimonial(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'customerTitle', 'reviewText', 'rating', 'updatedAt']);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 9. TEAM MEMBERS COLLECTION
+    // =========================================================================
+    function isValidTeamMember(data) {
+      return data.keys().hasAll(['name', 'designation', 'photo', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'name', 'designation', 'photo', 'bio', 'order', 'createdAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.designation is string && data.designation.size() > 0 && data.designation.size() <= 120 &&
+             data.photo is string && data.photo.size() > 0 && data.photo.size() <= 1000 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 1000)) &&
+             (!('order' in data) || (data.order is number && data.order >= 0)) &&
+             data.createdAt is timestamp;
+    }
+
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isValidId(memberId) && isAdmin() && isValidTeamMember(incoming()) &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(memberId) && isAdmin() && isValidTeamMember(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['id', 'name', 'designation', 'photo', 'bio', 'order']);
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 10. SUBSCRIBERS COLLECTION
+    // =========================================================================
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'status', 'subscribedAt']) &&
+             data.keys().hasOnly(['id', 'email', 'status', 'subscribedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+             data.status in ['active', 'unsubscribed'] &&
+             data.subscribedAt is timestamp;
+    }
+
+    match /subscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidSubscriber(incoming()) &&
+                    incoming().status == 'active' &&
+                    incoming().subscribedAt == request.time;
+      allow update: if isValidId(subscriberId) && isAdmin() && isValidSubscriber(incoming()) &&
+                    incoming().subscribedAt == existing().subscribedAt &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 11. SITE SETTINGS & WEBSITE CONTENT
+    // =========================================================================
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'phone', 'email', 'officeAddress', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'siteName', 'tagline', 'logoUrl', 'phone', 'whatsapp', 'email', 'officeAddress', 'workingHours', 'currency', 'updatedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.siteName is string && data.siteName.size() > 0 && data.siteName.size() <= 100 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200)) &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 1000)) &&
+             data.phone is string && data.phone.size() > 0 && data.phone.size() <= 30 &&
+             (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30)) &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 100 &&
+             data.officeAddress is string && data.officeAddress.size() > 0 && data.officeAddress.size() <= 300 &&
+             (!('workingHours' in data) || (data.workingHours is string && data.workingHours.size() <= 100)) &&
+             (!('currency' in data) || data.currency == 'BDT') &&
+             data.updatedAt is timestamp;
+    }
+
+    match /siteSettings/{settingDoc} {
+      allow get: if isValidId(settingDoc);
+      allow list: if true;
+      allow create: if isValidId(settingDoc) && isAdmin() && isValidSiteSettings(incoming()) &&
+                    incoming().updatedAt == request.time;
+      allow update: if isValidId(settingDoc) && isAdmin() && isValidSiteSettings(incoming()) &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['id', 'siteName', 'tagline', 'logoUrl', 'phone', 'whatsapp', 'email', 'officeAddress', 'workingHours', 'currency', 'updatedAt']);
+      allow delete: if isValidId(settingDoc) && isAdmin();
+    }
+
+    function isValidWebsiteContent(data) {
+      return data.keys().hasAll(['heroHeading', 'heroSubheading', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'heroHeading', 'heroSubheading', 'heroBgImage', 'aboutStory', 'termsAndConditions', 'cancellationPolicy', 'updatedAt']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             data.heroHeading is string && data.heroHeading.size() > 0 && data.heroHeading.size() <= 200 &&
+             data.heroSubheading is string && data.heroSubheading.size() > 0 && data.heroSubheading.size() <= 400 &&
+             (!('heroBgImage' in data) || (data.heroBgImage is string && data.heroBgImage.size() <= 1000)) &&
+             (!('aboutStory' in data) || (data.aboutStory is string && data.aboutStory.size() <= 5000)) &&
+             (!('termsAndConditions' in data) || (data.termsAndConditions is string && data.termsAndConditions.size() <= 10000)) &&
+             (!('cancellationPolicy' in data) || (data.cancellationPolicy is string && data.cancellationPolicy.size() <= 10000)) &&
+             data.updatedAt is timestamp;
+    }
+
+    match /websiteContent/{contentDoc} {
+      allow get: if isValidId(contentDoc);
+      allow list: if true;
+      allow create: if isValidId(contentDoc) && isAdmin() && isValidWebsiteContent(incoming()) &&
+                    incoming().updatedAt == request.time;
+      allow update: if isValidId(contentDoc) && isAdmin() && isValidWebsiteContent(incoming()) &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['id', 'heroHeading', 'heroSubheading', 'heroBgImage', 'aboutStory', 'termsAndConditions', 'cancellationPolicy', 'updatedAt']);
+      allow delete: if isValidId(contentDoc) && isAdmin();
+    }
+
+    // =========================================================================
+    // 12. ADMIN ACTIVITY LOGS (Immutable Audit Trail)
+    // =========================================================================
+    function isValidAdminActivityLog(data) {
+      return data.keys().hasAll(['adminId', 'action', 'timestamp']) &&
+             data.keys().hasOnly(['id', 'adminId', 'adminEmail', 'action', 'targetCollection', 'targetId', 'details', 'timestamp']) &&
+             (!('id' in data) || isValidId(data.id)) &&
+             isValidId(data.adminId) &&
+             (!('adminEmail' in data) || (data.adminEmail is string && data.adminEmail.size() <= 150)) &&
+             data.action is string && data.action.size() > 0 && data.action.size() <= 100 &&
+             (!('targetCollection' in data) || (data.targetCollection is string && data.targetCollection.size() <= 100)) &&
+             (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 1000)) &&
+             data.timestamp is timestamp;
+    }
+
+    match /adminActivityLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAdminActivityLog(incoming()) &&
+                    incoming().adminId == request.auth.uid &&
+                    incoming().timestamp == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL CATCH-ALL DEFAULT DENY (Pillar 1)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // HARDENED SECURITY PRIMITIVES & HELPERS (Pillar 3 & 4)
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.admin == true
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // =========================================================================
+    // 1. ADMINS COLLECTION
+    // =========================================================================
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      // Admin creation and role elevation can only be performed by Superadmins or Cloud Functions Admin SDK
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 2. USERS COLLECTION (Customer profiles)
+    // =========================================================================
+    function isValidUser(data) {
+      return data.email is string && data.email.size() <= 150 &&
+             data.role == 'customer' &&
+             (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().role == 'customer';
+      allow update: if isOwner(userId) && isValidUser(incoming()) &&
+                    incoming().role == existing().role &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'photoURL', 'address', 'city', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. DESTINATIONS COLLECTION
+    // =========================================================================
+    function isValidDestination(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+             data.country is string && data.country.size() <= 80 &&
+             data.category is string &&
+             data.image is string && data.image.size() <= 1000 &&
+             data.published is bool;
+    }
+
+    match /destinations/{destinationId} {
+      allow get: if isValidId(destinationId) && (isAdmin() || resource.data.published == true);
+      allow list: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidDestination(incoming());
+      allow update: if isAdmin() && isValidDestination(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 4. PACKAGES COLLECTION
+    // =========================================================================
+    function isValidPackage(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.destinationId is string &&
+             data.category is string &&
+             data.currentPrice is number && data.currentPrice >= 0 &&
+             data.currency == 'BDT' &&
+             data.mainImage is string && data.mainImage.size() <= 1000 &&
+             data.published is bool;
+    }
+
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId) && (isAdmin() || resource.data.published == true);
+      allow list: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidPackage(incoming());
+      allow update: if isAdmin() && isValidPackage(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 5. BOOKINGS COLLECTION (Server-enforced booking engine)
+    // =========================================================================
+    function isValidBookingCreate(data) {
+      return data.bookingReference is string && data.bookingReference.size() <= 32 &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100 &&
+             data.customerEmail is string && data.customerEmail.size() <= 150 &&
+             data.customerPhone is string && data.customerPhone.size() <= 20 &&
+             data.packageId is string && data.packageId.size() <= 128 &&
+             data.numberOfAdults is number && data.numberOfAdults >= 1 &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.currency == 'BDT' &&
+             data.status == 'pending';
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      // Customers can only list their own bookings; admins can list all
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      // Booking creation requires valid initial status 'pending'
+      allow create: if isValidBookingCreate(incoming()) && (
+        !isSignedIn() || incoming().userId == request.auth.uid
+      );
+      // Status transitions (confirm, cancel, complete) can ONLY be performed by Admins or Backend Cloud Functions
+      allow update: if isAdmin() && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 6. ENQUIRIES COLLECTION
+    // =========================================================================
+    function isValidEnquiry(data) {
+      return data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.packageId is string && data.packageId.size() <= 128 &&
+             data.numberOfTravelers is number && data.numberOfTravelers >= 1 &&
+             data.status in ['new', 'in-progress', 'resolved'];
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidEnquiry(incoming()) && incoming().status == 'new';
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 7. CONTACT MESSAGES COLLECTION
+    // =========================================================================
+    function isValidContactMessage(data) {
+      return data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.subject is string && data.subject.size() <= 150 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 3000 &&
+             data.status in ['unread', 'read'];
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidContactMessage(incoming());
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8. TESTIMONIALS COLLECTION
+    // =========================================================================
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (isAdmin() || resource.data.approved == true);
+      allow list: if isAdmin() || resource.data.approved == true;
+      allow create: if (
+        isAdmin() ||
+        (isSignedIn() && incoming().customerName is string && incoming().rating is number && incoming().approved == false)
+      );
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 9. TEAM MEMBERS COLLECTION
+    // =========================================================================
+    match /teamMembers/{memberId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 10. SUBSCRIBERS COLLECTION
+    // =========================================================================
+    match /subscribers/{subscriberId} {
+      allow get, list: if isAdmin();
+      allow create: if incoming().email is string && incoming().email.size() <= 150 && incoming().status == 'active';
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 11. SITE SETTINGS & WEBSITE CONTENT
+    // =========================================================================
+    match /siteSettings/{settingDoc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /websiteContent/{contentDoc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 12. ADMIN ACTIVITY LOGS
+    // =========================================================================
+    match /adminActivityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && incoming().adminId == request.auth.uid;
+      allow update, delete: if false; // Immutable audit log
+    }
+  }
+}

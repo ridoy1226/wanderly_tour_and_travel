@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>All Destinations – Wanderly Travel Co.</title>
+    <meta name="description" content="Explore top travel destinations across Bangladesh and around the globe with Wanderly Travel Co." />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main>
+      <!-- Header Banner (matching screenshot 155053) -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <span>All Destinations</span>
+          </div>
+          <h1 class="page-title">All Destinations</h1>
+          <p class="page-subtitle">
+            Explore places around the world and find your next getaway.
+          </p>
+        </div>
+      </section>
+
+      <!-- Filter Bar & Content Area -->
+      <div class="container filter-bar-wrapper">
+        <div class="filter-pills-list" id="destination-pills">
+          <button type="button" class="filter-pill active" data-category="All">All</button>
+          <button type="button" class="filter-pill" data-category="Bangladesh">Bangladesh</button>
+          <button type="button" class="filter-pill" data-category="Islands">Islands</button>
+          <button type="button" class="filter-pill" data-category="Asia">Asia</button>
+          <button type="button" class="filter-pill" data-category="Europe">Europe</button>
+          <button type="button" class="filter-pill" data-category="Middle East">Middle East</button>
+        </div>
+        <div class="items-counter" id="destinations-count" style="margin-bottom: 2rem;">
+          Loading destinations...
+        </div>
+
+        <!-- Destination Cards Grid -->
+        <div class="grid-4" id="destinations-grid" style="margin-bottom: 5rem;"></div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initDestinationsPage } from '/assets/js/pages/destinations.js';
+      initDestinationsPage();
+    </script>
+  </body>
+</html>

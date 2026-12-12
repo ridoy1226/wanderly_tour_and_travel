@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trip Enquiry – Wanderly Travel Co.</title>
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main>
+      <!-- Page Banner -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <span>Tour Enquiry</span>
+          </div>
+          <h1 class="page-title">Trip Enquiry</h1>
+          <p class="page-subtitle">
+            Need customized itinerary details, group rates, or special dates? Send us an inquiry.
+          </p>
+        </div>
+      </section>
+
+      <section class="container" style="padding: 4rem 1.25rem 6rem; max-width: 800px;">
+        <div class="form-card">
+          <div class="form-title-wrap">
+            <h2 class="form-title">Tour Enquiry Form</h2>
+            <div class="gold-accent-line"></div>
+          </div>
+
+          <form id="general-enquiry-form">
+            <div class="form-group">
+              <label class="form-label">Select Package of Interest *</label>
+              <select id="enquiry-package-select" class="form-control" required>
+                <option value="">Loading tour packages...</option>
+              </select>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" id="enquiry-name" class="form-control" placeholder="Your name" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone Number *</label>
+                <input type="tel" id="enquiry-phone" class="form-control" placeholder="+880 1700 000000" required />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Email Address *</label>
+                <input type="email" id="enquiry-email" class="form-control" placeholder="you@email.com" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Expected Travelers *</label>
+                <input type="number" id="enquiry-travelers" class="form-control" value="2" min="1" max="50" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Preferred Travel Date</label>
+              <input type="date" id="enquiry-date" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Message / Questions</label>
+              <textarea id="enquiry-note" class="form-control" placeholder="Tell us about your schedule, hotel preferences, or questions..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1.05rem;">
+              Submit Enquiry
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initEnquiryPage } from '/assets/js/pages/enquiry.js';
+      initEnquiryPage();
+    </script>
+  </body>
+</html>

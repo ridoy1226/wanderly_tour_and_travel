@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Tour Package – Wanderly Travel Co.</title>
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main>
+      <!-- Page Banner -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <a href="packages.html">Packages</a>
+            <span>/</span>
+            <span>Tour Booking</span>
+          </div>
+          <h1 class="page-title">Book Tour Package</h1>
+          <p class="page-subtitle">
+            Secure your seats with transparent BDT pricing. No payment card required upfront.
+          </p>
+        </div>
+      </section>
+
+      <section class="container" id="booking-content" style="padding: 4rem 1.25rem 6rem;">
+        <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 3rem; align-items: flex-start;">
+          
+          <!-- Booking Form -->
+          <div class="form-card">
+            <div class="form-title-wrap">
+              <h2 class="form-title">Passenger & Trip Details</h2>
+              <div class="gold-accent-line"></div>
+            </div>
+
+            <form id="booking-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label">Full Name *</label>
+                  <input type="text" id="book-name" class="form-control" placeholder="e.g. Arifuzzaman Ridoy" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Bangladesh Mobile Number *</label>
+                  <input type="tel" id="book-phone" class="form-control" placeholder="01XXXXXXXXX or +8801XXXXXXXXX" required />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label">Email Address *</label>
+                  <input type="email" id="book-email" class="form-control" placeholder="you@email.com" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Preferred Travel Date *</label>
+                  <input type="date" id="book-date" class="form-control" required />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label">Number of Adults (12+ yrs) *</label>
+                  <input type="number" id="book-adults" class="form-control" value="2" min="1" max="25" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Children (3-11 yrs, 30% Off)</label>
+                  <input type="number" id="book-children" class="form-control" value="0" min="0" max="20" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Special Requests & Inquiries</label>
+                <textarea id="book-notes" class="form-control" placeholder="Room preferences, dietary requirements, flight pickup details..."></textarea>
+              </div>
+
+              <div style="background: var(--soft-blue-bg); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.75rem; border: 1px solid rgba(41,73,216,0.15); font-size: 0.88rem; color: var(--primary-navy);">
+                ℹ️ <strong>Reservation Policy:</strong> Your booking will be registered as <strong>Pending</strong>. Our travel specialist will verify seat availability and contact you via phone/WhatsApp to confirm departure.
+              </div>
+
+              <button type="submit" id="submit-booking-btn" class="btn btn-primary" style="width: 100%; padding: 0.95rem; font-size: 1.05rem;">
+                Confirm Booking Request
+              </button>
+            </form>
+          </div>
+
+          <!-- Price & Package Summary Sidebar -->
+          <div style="position: sticky; top: 100px;">
+            <div style="background: #FFFFFF; border-radius: 20px; padding: 1.75rem; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary-navy); margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.75rem;">
+                Trip Summary
+              </h3>
+
+              <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.25rem;">
+                <img id="summary-pkg-img" src="" alt="Package" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover;" />
+                <div>
+                  <h4 id="summary-pkg-name" style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.2rem;"></h4>
+                  <p id="summary-pkg-dest" style="font-size: 0.85rem; color: var(--royal-blue); font-weight: 600;"></p>
+                  <p id="summary-pkg-duration" style="font-size: 0.82rem; color: var(--text-muted);"></p>
+                </div>
+              </div>
+
+              <div style="border-top: 1px solid var(--border-light); padding-top: 1rem; display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.92rem;">
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-muted);">Standard Rate / Adult:</span>
+                  <span id="summary-unit-price" style="font-weight: 700; color: var(--text-dark);"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-muted);">Currency:</span>
+                  <span style="font-weight: 700; color: var(--text-dark);">BDT (৳)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-muted);">Payment:</span>
+                  <span style="font-weight: 600; color: var(--royal-blue);">Cash / Direct Bank / bKash (Pending)</span>
+                </div>
+              </div>
+
+              <div style="border-top: 1.5px dashed var(--border-color); margin-top: 1.25rem; padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: baseline;">
+                <span style="font-size: 1.05rem; font-weight: 800; color: var(--primary-navy);">Estimated Total:</span>
+                <span id="summary-total-price" style="font-size: 1.8rem; font-weight: 800; color: var(--royal-blue);">৳0</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Booking Confirmation Modal -->
+      <div id="booking-confirmation-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(16, 28, 74, 0.7); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1.25rem;">
+        <div style="background: #FFFFFF; border-radius: 24px; padding: 2.5rem; max-width: 520px; width: 100%; text-align: center; box-shadow: var(--shadow-dropdown);">
+          <div style="width: 70px; height: 70px; background: #D1FAE5; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; color: #10B981;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          <h2 style="font-size: 1.75rem; font-weight: 800; color: var(--primary-navy); margin-bottom: 0.5rem;">Booking Request Received!</h2>
+          <p style="color: var(--text-muted); font-size: 0.98rem; margin-bottom: 1.5rem;">
+            Your tour reservation has been logged into our database. Please save your reference code below:
+          </p>
+          <div style="background: var(--soft-blue-bg); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; border: 1px dashed var(--royal-blue);">
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--royal-blue); text-transform: uppercase;">Booking Reference</div>
+            <div id="confirm-ref-code" style="font-size: 1.5rem; font-weight: 800; color: var(--primary-navy); letter-spacing: 0.05em; margin: 0.25rem 0;"></div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              <span id="confirm-travelers"></span> | Total: <strong id="confirm-total" style="color: var(--royal-blue);"></strong>
+            </div>
+          </div>
+          <div style="display: flex; gap: 1rem; justify-content: center;">
+            <a href="my-bookings.html" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">
+              View My Bookings
+            </a>
+            <a href="index.html" class="btn btn-outline" style="padding: 0.75rem 1.5rem;">
+              Return Home
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initBookingPage } from '/assets/js/pages/booking.js';
+      initBookingPage();
+    </script>
+  </body>
+</html>

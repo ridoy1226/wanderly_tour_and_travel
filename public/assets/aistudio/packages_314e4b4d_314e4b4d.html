@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>All Tour Packages – Wanderly Travel Co.</title>
+    <meta name="description" content="Handpicked domestic and international tour packages with transparent BDT pricing. Book your dream trip with Wanderly Travel Co." />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main>
+      <!-- Page Banner Header (matching screenshot 161304) -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <span>All Tour Packages</span>
+          </div>
+          <h1 class="page-title">All Tour Packages</h1>
+          <p class="page-subtitle">
+            Handpicked trips for every budget. Pick a package and we will plan the rest.
+          </p>
+        </div>
+      </section>
+
+      <!-- Filter Bar & Search -->
+      <div class="container filter-bar-wrapper">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="filter-pills-list" id="category-pills" style="margin-bottom: 0;">
+            <button type="button" class="filter-pill active" data-category="All">All</button>
+            <button type="button" class="filter-pill" data-category="Beach">Beach</button>
+            <button type="button" class="filter-pill" data-category="Mountain">Mountain</button>
+            <button type="button" class="filter-pill" data-category="City">City</button>
+            <button type="button" class="filter-pill" data-category="Adventure">Adventure</button>
+            <button type="button" class="filter-pill" data-category="Culture">Culture</button>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="package-search-input" placeholder="Search trips..." class="form-control" style="width: 220px; padding: 0.5rem 1rem;" />
+            <select id="package-sort-select" class="form-control" style="width: 170px; padding: 0.5rem 0.85rem;">
+              <option value="default">Sort by: Featured</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="duration">Duration (Days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="items-counter" id="packages-count" style="margin-bottom: 2rem;">
+          Loading packages...
+        </div>
+
+        <!-- Tour Packages Grid -->
+        <div class="grid-3" id="packages-grid" style="margin-bottom: 5rem;"></div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initPackagesPage } from '/assets/js/pages/packages.js';
+      initPackagesPage();
+    </script>
+  </body>
+</html>

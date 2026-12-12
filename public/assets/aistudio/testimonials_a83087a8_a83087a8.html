@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Traveler Reviews – Wanderly Travel Co.</title>
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header" id="site-header"></header>
+
+    <main>
+      <!-- Page Banner -->
+      <section class="page-banner-header">
+        <div class="container">
+          <div class="breadcrumb-nav">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <span>Traveler Reviews</span>
+          </div>
+          <h1 class="page-title">Traveler Stories & Feedback</h1>
+          <p class="page-subtitle">
+            Authentic experiences from travelers who explored Cox's Bazar, Saint Martin, Sajek Valley, and the world with Wanderly.
+          </p>
+        </div>
+      </section>
+
+      <!-- Content Area -->
+      <div class="container filter-bar-wrapper" style="padding-bottom: 5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem;">
+          <div class="items-counter" id="testimonials-count">Loading reviews...</div>
+          <button type="button" id="open-review-modal-btn" class="btn btn-primary" style="padding: 0.65rem 1.4rem; font-size: 0.9rem;">
+            + Write a Review
+          </button>
+        </div>
+
+        <div class="grid-3" id="all-testimonials-grid"></div>
+      </div>
+
+      <!-- Submit Review Modal -->
+      <div id="submit-review-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(16, 28, 74, 0.75); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1.25rem;">
+        <div style="background: #FFFFFF; border-radius: 24px; padding: 2.25rem; max-width: 500px; width: 100%; box-shadow: var(--shadow-dropdown);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--primary-navy);">Share Your Experience</h3>
+            <button type="button" id="close-review-modal-btn" style="background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <form id="add-review-form">
+            <div class="form-group">
+              <label class="form-label">Your Name *</label>
+              <input type="text" id="review-author" class="form-control" placeholder="e.g. Farhana Ahmed" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Your Title / Location</label>
+              <input type="text" id="review-title" class="form-control" placeholder="e.g. Solo Traveler, Dhaka" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Rating *</label>
+              <select id="review-rating" class="form-control">
+                <option value="5">★★★★★ 5 Stars (Exceptional)</option>
+                <option value="4">★★★★☆ 4 Stars (Very Good)</option>
+                <option value="3">★★★☆☆ 3 Stars (Good)</option>
+                <option value="2">★★☆☆☆ 2 Stars (Fair)</option>
+                <option value="1">★☆☆☆☆ 1 Star (Poor)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Review Text *</label>
+              <textarea id="review-text" class="form-control" placeholder="Tell other travelers about your tour experience, guides, and hotels..." required></textarea>
+            </div>
+
+            <p style="font-size: 0.82rem; color: #64748B; margin-bottom: 1.25rem;">
+              ℹ️ To ensure verified traveler integrity, reviews are published upon moderation by our administration team.
+            </p>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">
+              Submit Review
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initTestimonialsPage } from '/assets/js/pages/testimonials.js';
+      initTestimonialsPage();
+    </script>
+  </body>
+</html>

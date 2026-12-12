@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page Not Found – Wanderly Travel Co.</title>
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+  <body>
+    <!-- Navigation Bar -->
+    <header class="site-header solid-header" id="site-header"></header>
+
+    <main style="display: flex; align-items: center; justify-content: center; min-height: 75vh; padding: 4rem 1.25rem;">
+      <div style="text-align: center; max-width: 550px;">
+        <div style="font-size: 6rem; font-weight: 800; color: var(--royal-blue); line-height: 1; margin-bottom: 1rem;">404</div>
+        <h1 style="font-size: 2rem; font-weight: 800; color: var(--primary-navy); margin-bottom: 0.75rem;">Off the Beaten Path</h1>
+        <p style="color: var(--text-muted); font-size: 1.05rem; line-height: 1.6; margin-bottom: 2rem;">
+          The page or package you are looking for has either been moved, archived, or does not exist. Let's get you back on track.
+        </p>
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+          <a href="index.html" class="btn btn-primary" style="padding: 0.85rem 1.75rem;">
+            Return to Homepage
+          </a>
+          <a href="packages.html" class="btn btn-outline" style="padding: 0.85rem 1.75rem;">
+            Browse Packages
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initNavbar } from '/assets/js/components/navbar.js';
+      import { initFooter } from '/assets/js/components/footer.js';
+      initNavbar();
+      initFooter();
+    </script>
+  </body>
+</html>

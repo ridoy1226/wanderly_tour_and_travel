@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.admin == true
+      );
+    }
+
+    function isSafeImage() {
+      return request.resource.size < 5 * 1024 * 1024 && // 5MB limit
+             request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
+    }
+
+    // Public read for website assets, Admin-only write
+    match /packages/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && isSafeImage();
+    }
+
+    match /destinations/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && isSafeImage();
+    }
+
+    match /branding/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && isSafeImage();
+    }
+
+    match /team/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && isSafeImage();
+    }
+
+    match /testimonials/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && isSafeImage();
+    }
+
+    // Default deny for anything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

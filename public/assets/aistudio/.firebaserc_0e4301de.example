@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "wanderly-travel-prod",
+    "staging": "wanderly-travel-staging",
+    "production": "wanderly-travel-prod"
+  }
+}
